@@ -21,5 +21,9 @@ export function createApiApp() {
   app.use('/api/interview', interviewRouter);
   app.use('/api/payment', paymentRouter);
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ message: 'API endpoint not found.' });
+  });
+
   return app;
 }
