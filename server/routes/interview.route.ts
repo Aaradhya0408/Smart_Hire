@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import multer from 'multer';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { db } from '../store/db.ts';
 import { requireAuth, type AuthenticatedRequest } from '../middlewares/auth.ts';
 import {
@@ -13,6 +14,8 @@ import {
   generateOverallCoachingSummary,
 } from '../services/ai.service.ts';
 import type { InterviewMode } from '../types.ts';
+
+(globalThis as Record<string, unknown>).pdfjsWorker = pdfjsWorker;
 
 const PDFJS_STANDARD_FONTS_URL = `${pathToFileURL(
   path.resolve(process.cwd(), 'node_modules/pdfjs-dist/standard_fonts')

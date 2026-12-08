@@ -41,7 +41,7 @@ authRouter.post('/register', async (req, res) => {
       status: 'completed',
     });
 
-    const token = signAuthToken(user._id);
+    const token = signAuthToken(user);
     setAuthCookie(res, token);
     res.status(201).json({ user: db.toSafeUser(user), token });
   } catch (error) {
@@ -59,19 +59,26 @@ authRouter.post('/login', async (req, res) => {
       return;
     }
 
+    if (email === 'alex.mercer@interviewiq.demo') {
+      await db.ensureDemoAccount();
+    }
+
     const user = db.findUserByEmail(email);
     if (!user || !user.passwordHash) {
-      res.status(401).json({ message: 'Invalid email or password.' });
+      res.status(401).json({
+        message:
+          'No account found for this email. Switch to Create Account to register, or click Try Demo Candidate Account.',
+      });
       return;
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
-      res.status(401).json({ message: 'Invalid email or password.' });
+      res.status(401).json({ message: 'Incorrect password. Please try again.' });
       return;
     }
 
-    const token = signAuthToken(user._id);
+    const token = signAuthToken(user);
     setAuthCookie(res, token);
     res.status(200).json({ user: db.toSafeUser(user), token });
   } catch (error) {
@@ -100,7 +107,7 @@ authRouter.post('/google', async (req, res) => {
       });
     }
 
-    const token = signAuthToken(user._id);
+    const token = signAuthToken(user);
     setAuthCookie(res, token);
     res.status(200).json({ user: db.toSafeUser(user), token });
   } catch (error) {
@@ -111,7 +118,7 @@ authRouter.post('/google', async (req, res) => {
 authRouter.post('/demo', async (_req, res) => {
   try {
     const user = await db.ensureDemoAccount();
-    const token = signAuthToken(user._id);
+    const token = signAuthToken(user);
     setAuthCookie(res, token);
     res.status(200).json({ user: db.toSafeUser(user), token });
   } catch (error) {

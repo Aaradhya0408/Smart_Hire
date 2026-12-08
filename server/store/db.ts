@@ -90,16 +90,43 @@ class JsonStore {
     return this.data.users.find((u) => u.email.toLowerCase() === normalized);
   }
 
-  public createUser(input: Omit<UserRecord, '_id' | 'createdAt'>): UserRecord {
+  public createUser(
+    input: Omit<UserRecord, '_id' | 'createdAt'> & { _id?: string }
+  ): UserRecord {
     const user: UserRecord = {
       ...input,
       email: input.email.trim().toLowerCase(),
-      _id: this.generateId(),
+      _id: input._id || this.generateId(),
       createdAt: new Date().toISOString(),
     };
     this.data.users.push(user);
     this.save();
     return user;
+  }
+
+  public async ensureUserFromClaims(claims: {
+    userId: string;
+    name?: string;
+    email?: string;
+    provider?: 'local' | 'google' | 'demo';
+  }): Promise<UserRecord | undefined> {
+    if (claims.userId === 'demo-user-alex-mercer' || claims.provider === 'demo') {
+      return this.ensureDemoAccount();
+    }
+    const existing = this.findUserById(claims.userId);
+    if (existing) return existing;
+
+    if (claims.email && claims.name) {
+      return this.createUser({
+        _id: claims.userId,
+        name: claims.name,
+        email: claims.email,
+        provider: claims.provider || 'local',
+        credits: 100,
+        plan: 'free',
+      });
+    }
+    return undefined;
   }
 
   public updateUser(id: string, patch: Partial<UserRecord>): UserRecord | undefined {
@@ -178,11 +205,13 @@ class JsonStore {
   }
 
   public async ensureDemoAccount(): Promise<UserRecord> {
+    const demoId = 'demo-user-alex-mercer';
     const demoEmail = 'alex.mercer@interviewiq.demo';
-    let user = this.findUserByEmail(demoEmail);
+    let user = this.findUserById(demoId) || this.findUserByEmail(demoEmail);
     if (!user) {
       const passwordHash = await bcrypt.hash('demo1234', 10);
       user = this.createUser({
+        _id: demoId,
         name: 'Alex Mercer',
         email: demoEmail,
         passwordHash,
@@ -196,7 +225,7 @@ class JsonStore {
 
       this.data.interviews.push(
         {
-          _id: this.generateId(),
+          _id: 'demo-interview-frontend-1',
           userId: user._id,
           role: 'Senior Frontend Engineer',
           experience: '4 years',
@@ -293,7 +322,7 @@ class JsonStore {
           updatedAt: twoDaysAgo,
         },
         {
-          _id: this.generateId(),
+          _id: 'demo-interview-hr-2',
           userId: user._id,
           role: 'Full-Stack Product Engineer',
           experience: '3 years',
