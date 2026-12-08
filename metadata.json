@@ -1,0 +1,6 @@
+{
+  "name": "InterviewIQ.AI",
+  "description": "AI-powered mock interview preparation platform with resume analysis, adaptive voice and text interviews, real-time evaluation, and analytics reports.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
